@@ -98,7 +98,7 @@ micButton.addEventListener("click", () => {
 
 recognition.onresult = function(event) {
     const speechResult = event.results[0][0].transcript;
-    userInput.value = speechText;
+    userInput.value = speechResult;
 };
 
 recognition.onend = function () {

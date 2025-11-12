@@ -1,0 +1,13 @@
+# Ignore environment files
+.env
+
+# Ignore Python cache
+_pycache_/
+*.pyc
+
+# Ignore system files
+.DS_Store
+
+# Ignore virtual environments
+venv/
+.env/

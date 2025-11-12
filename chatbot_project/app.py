@@ -1,7 +1,18 @@
 from flask import Flask, render_template, request, jsonify
+import requests
+import os 
+from dotenv import load_dotenv
 
+load_dotenv()
 
 app = Flask(__name__)
+
+API_URL = "https://router.huggingface.co/hf-inference/models/deepset/roberta-base-squad2"
+API_HEADERS = {
+    "Authorization": f"Bearer {os.getenv('HF_API_TOKEN')}",
+    "Content-Type": "application/json",
+    "Cache-Control": "no-cache"
+}
 
 @app.route('/')
 def index():
@@ -9,21 +20,37 @@ def index():
 
 @app.route('/chat', methods=['POST'])
 def chat():
-    user_msg = request.json.get('message', '').strip().lower()
+    user_msg = request.json.get('message', '').strip()
+    print("User message:", user_msg)
 
-    # Simple logic you can expand later
-    if user_msg == 'hi':
-        response = 'Hello!👋'
-    elif user_msg == 'how are you':
-        response = "Thanks for asking I'm just code, but I'm running well!😊"
-    elif user_msg == 'who invented you':
-        response = "I was invented by Software Developer name Hardik Tyagi"
-    elif user_msg == 'tell me something':
-        response = "let me tell you a phrase from bhagwat Geeta 'Wise sees me in everthing and everything in me' thats krishna saying to arjun that god is everywhere and every living and non living thing that you see and feel is made by god and controlled by god. god is the reason of everthing every action and every non action the one who understand it free from the illusion"    
-    else:
-        response = "I didn't understand that. Try saying 'hi'."
+    payload = {
+        "inputs": {
+            "question": user_msg,
+            "context": "I am chatbot created by Hardik. I can greet people, answer friendly questions, tell my creator's name, give advice, and have casual conversations. When someone says 'Hi' or 'Hello', I respond with a greeting like 'Hello! How are you doing?😊'. If the user responds positively, I continue the conversation naturally, e.g., 'Okay, sounds great! What can I help you with?'. I like to sound friendly, helpful, and polite."
+        }
+    }
+    print("Payload:", payload)
 
-    return jsonify({'reply': response})
+    try:
+        response = requests.post(API_URL, headers=API_HEADERS, json=payload)
+        print("Status Code:", response.status_code)
+        print("Response Headers:", response.headers)
+        print("Response Content:", response.text)
 
-if __name__ == '__main__':
-    app.run(debug=True)
+        result = response.json()
+        if isinstance(result, list) and len(result) > 0 and 'answer' in result[0]:
+            bot_reply = result[0]['answer']
+        elif isinstance(result, dict) and 'answer' in result:
+            bot_reply = result['answer']
+        else:
+            bot_reply = "I,m not sure how to answer that."
+
+    except Exception as e:
+        print("Exception occured:", e)
+        bot_reply = "Sorry, something went wrong."
+
+    print("Bot reply:", bot_reply)
+    return jsonify({'reply': bot_reply})
+
+if __name__ == "__main__":
+    app.run(debug=True)  
